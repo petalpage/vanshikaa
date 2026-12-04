@@ -281,7 +281,7 @@ document.querySelectorAll('#bundleChoices input').forEach(c=>c.checked=false);up
 let firstPageLoad=true;
 function showPage(){
 const filename=(location.pathname.split('/').pop()||'index.html').toLowerCase();
-let page=filename.replace(/\\.html?$/,'');
+let page=filename.replace(/\.html?$/,'');
 if(page==='index'||page===''||!['home','shop','bundles','cart','about'].includes(page)) page='home';
 document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));
 document.querySelectorAll('[data-page-link]').forEach(a=>a.classList.toggle('active',a.dataset.pageLink===page));
