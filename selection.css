@@ -1,0 +1,23 @@
+/* Product-selection modal and price display */
+.product-price{font-weight:800;color:#a50f4f;margin:0 0 7px;font-size:.98rem}
+.choice-modal{max-width:620px;max-height:min(88vh,760px);overflow:auto}
+.choice-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.choice-option{display:flex;align-items:center;gap:10px;border:1.5px solid #ead3da;border-radius:14px;padding:9px;background:#fff;cursor:pointer;min-width:0}
+.choice-option:has(input:checked){border-color:#a50f4f;background:#fff4f7;box-shadow:0 0 0 1px #a50f4f22}
+.choice-option input{accent-color:#a50f4f;width:18px;height:18px;flex:0 0 auto}
+.choice-option img{width:62px;height:72px;object-fit:contain;border-radius:9px;background:#f8ecec;flex:0 0 auto}
+.choice-option-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.choice-option-copy strong{font-size:.88rem;line-height:1.25}
+.choice-option-copy small{color:#8b6875;font-size:.78rem}
+.choice-price{font-weight:800;color:#a50f4f;background:#fff4f7;border-radius:12px;padding:11px 13px;margin:12px 0}
+.choice-add:disabled{opacity:.45;cursor:not-allowed}
+.cart-item-price{font-weight:800;color:#a50f4f;margin-top:6px}
+.cart-actions{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:520px){.choice-options{grid-template-columns:1fr}.choice-modal{padding:18px}.choice-option img{width:58px;height:66px}.cart-row{align-items:flex-start}.cart-row .remove{align-self:center}}
+
+.qty{display:flex;align-items:center;gap:12px;margin-top:8px}
+.qty button{width:32px;height:32px;border-radius:50%;border:1.5px solid #a50f4f;background:#fff;color:#a50f4f;font-size:1.15rem;font-weight:800;cursor:pointer}
+.qty button:disabled{opacity:.35;cursor:not-allowed}
+.qty span{min-width:20px;text-align:center;font-weight:800}
+.order-text{width:100%;box-sizing:border-box;border:1.5px solid #ead3da;border-radius:12px;padding:10px;font:inherit;font-size:.9rem;resize:vertical}
+.order-status{font-weight:800;color:#a50f4f;min-height:1.2em}
