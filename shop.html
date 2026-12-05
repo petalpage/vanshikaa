@@ -5,7 +5,7 @@
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
 </script>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shop | Petal Page</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="selection.css"></head><body><nav class="topbar"><a class="brand" href="index.html">Petal Page</a><div class="nav"><a href="index.html">Home</a><a href="shop.html">Shop</a><a class="cart-link" href="cart.html">Cart <span id="cart-count">0</span></a></div></nav><header class="page-intro"><h1>Our Collection</h1><p class="script">Find your little favourite ♡</p></header><main class="wrap"><div id="product-grid" class="grid"></div></main><footer>Questions? <a href="https://instagram.com/_.petalpage.co._" target="_blank" rel="noopener">Message us on Instagram</a></footer><div id="choice-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="choice-title">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shop | Petal Page</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="selection.css"></head><body><nav class="topbar"><a class="brand" href="index.html">Petal Page</a><div class="nav"><a href="index.html">Home</a><a href="shop.html">Shop</a><a class="cart-link" href="cart.html">Cart <span id="cart-count">0</span></a></div></nav><header class="page-intro"><h1>Our Collection</h1><p class="script">Find your little favourite ♡</p></header><main class="wrap"><style>.search{display:block;width:100%;max-width:520px;margin:0 auto 26px;padding:13px 20px;border:2px solid #e0c3cc;border-radius:99px;background:#fff;color:#4a2b35;font:700 1rem Nunito,sans-serif}.search:focus{outline:none;border-color:#a50f4f}.no-results{text-align:center}.card[hidden]{display:none}</style><input id="product-search" class="search" type="search" placeholder="Search bookmarks and more…" aria-label="Search products" autocomplete="off"><p id="no-results" class="no-results" role="status" hidden>No items found. Try another word ♡</p><div id="product-grid" class="grid"></div></main><footer>Questions? <a href="https://instagram.com/_.petalpage.co._" target="_blank" rel="noopener">Message us on Instagram</a></footer><div id="choice-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="choice-title">
   <div class="modal choice-modal">
     <button class="close" aria-label="Close" onclick="closeChoice()">×</button>
     <h2 id="choice-title">Choose your items</h2>
@@ -17,4 +17,25 @@
       <button class="btn secondary" type="button" onclick="closeChoice()">Cancel</button>
     </div>
   </div>
-</div><script src="data.js"></script><script src="products.js"></script><script src="app.js"></script><script>renderShop();</script></body></html>
+</div><script src="data.js"></script><script src="products.js"></script><script src="app.js"></script><script>renderShop();
+(function () {
+  const box = document.getElementById("product-search"), empty = document.getElementById("no-results");
+  const clean = t => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const cards = [...document.querySelectorAll("#product-grid .card")].map(card => {
+    const i = Number(card.dataset.index), p = PETAL_PRODUCTS[i];
+    const designs = (PETAL_CATALOG[i] || []).map(v => v.label || v.name || "");
+    return { card, text: [p.title, ...p.desc, ...designs].map(clean).join(" ") };
+  });
+  function search() {
+    const words = box.value.split(/\s+/).map(clean).filter(Boolean);
+    let shown = 0;
+    cards.forEach(({ card, text }) => {
+      card.hidden = !words.every(w => text.includes(w));
+      if (!card.hidden) shown++;
+    });
+    empty.hidden = shown > 0;
+  }
+  box.addEventListener("input", search);
+  search();
+})();
+</script></body></html>
