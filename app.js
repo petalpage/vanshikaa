@@ -218,7 +218,17 @@ function renderCart() {
     const price = document.createElement("div"); price.className = "cart-item-price";
     if (item.price == null) { price.textContent = "Price to be confirmed"; hasUnknown = true; }
     else { price.textContent = `${money(item.price)} × ${item.qty} = ${money(item.price * item.qty)}`; total += item.price * item.qty; }
-    info.append(title, detail, price); row.append(info);
+    detail.textContent = item.variantName || "Selected design";
+    const stepper = document.createElement("div"); stepper.className = "qty";
+    const step = (text, change, name) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.setAttribute("aria-label", name);
+      b.disabled = item.qty + change < 1;
+      b.onclick = () => { const next = getCart(); next[index].qty += change; saveCart(next); renderCart(); };
+      return b;
+    };
+    const count = document.createElement("span"); count.textContent = item.qty;
+    stepper.append(step("−", -1, "Decrease quantity"), count, step("+", 1, "Increase quantity"));
+    info.append(title, detail, stepper, price); row.append(info);
     const remove = document.createElement("button"); remove.className = "remove"; remove.textContent = "Remove";
     remove.onclick = () => { const next = getCart(); next.splice(index, 1); saveCart(next); renderCart(); };
     row.append(remove); host.append(row);
@@ -232,12 +242,34 @@ function renderCart() {
 }
 function checkout() {
   const cart = getCart(); if (!cart.length) return;
-  const lines = cart.map(x => `- ${x.name} — ${x.variantName} (qty ${x.qty})${x.price == null ? " · price to confirm" : " · " + money(x.price * x.qty)}`);
+  const lines = cart.map(x => `- ${x.name} — ${x.variantName} × ${x.qty}${x.price == null ? " · price to confirm" : ` @ ${money(x.price)} = ${money(x.price * x.qty)}`}`);
   const knownTotal = cart.reduce((sum, x) => sum + (x.price == null ? 0 : x.price * x.qty), 0);
   const unknown = cart.some(x => x.price == null);
   const totalLine = unknown ? `Known subtotal: ${money(knownTotal)} (please confirm remaining prices)` : `Total: ${money(knownTotal)}`;
   const message = `Hi! I would like to place an order from Petal Page:\n${lines.join("\n")}\n${totalLine}\nPlease share payment details.`;
-  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(message).catch(() => {});
-  window.open(IG_URL, "_blank", "noopener");
+  showOrder(message);
+}
+function showOrder(message) {
+  document.getElementById("order-modal")?.remove();
+  const modal = document.createElement("div"); modal.id = "order-modal"; modal.className = "modal-backdrop show";
+  modal.setAttribute("role", "dialog"); modal.setAttribute("aria-modal", "true");
+  modal.innerHTML = `<div class="modal choice-modal">
+    <button class="close" type="button" aria-label="Close">×</button>
+    <h2>Your order message</h2>
+    <p><strong>1.</strong> Tap the button below to copy this message.<br><strong>2.</strong> In the Instagram chat, press and hold the message box, tap <strong>Paste</strong>, then <strong>Send</strong>.</p>
+    <textarea class="order-text" readonly rows="9"></textarea>
+    <p class="order-status" aria-live="polite"></p>
+    <div class="modal-actions"><button class="btn order-go" type="button">Copy message &amp; open Instagram</button></div>
+  </div>`;
+  document.body.append(modal);
+  const text = modal.querySelector("textarea"); text.value = message;
+  modal.querySelector(".close").onclick = () => modal.remove();
+  modal.querySelector(".order-go").onclick = () => {
+    const status = modal.querySelector(".order-status");
+    const failed = () => { text.focus(); text.select(); status.textContent = "Could not copy. Please copy the message above by hand."; };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(message).then(() => { status.textContent = "Copied ✓ Now paste it in the chat and send."; }, failed);
+    else failed();
+    window.open(IG_URL, "_blank", "noopener");
+  };
 }
 document.addEventListener("DOMContentLoaded", updateCount);
