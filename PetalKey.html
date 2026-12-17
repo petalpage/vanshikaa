@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Login maker | Petal Page</title>
+<style>
+body{margin:0;background:#f8ecec;color:#4a2b35;font-family:system-ui,sans-serif}main{max-width:520px;margin:auto;padding:16px}
+h1{color:#a50f4f;font-size:1.5rem}h2{font-size:1.05rem;margin:22px 0 6px}
+input,textarea,button{box-sizing:border-box;width:100%;padding:12px;margin:5px 0;border:1.5px solid #e0c3cc;border-radius:12px;font:inherit}
+button{background:#a50f4f;color:#fff;font-weight:700;border:0}#msg{font-weight:700}
+</style></head><body><main>
+<h1>Change admin login</h1>
+<h2>1. Current login</h2>
+<input id="ou" placeholder="Current username" autocapitalize="none">
+<input id="op" type="password" placeholder="Current password">
+<h2>Forgot it? Paste your keys instead</h2>
+<input id="token" type="password" placeholder="GitHub token">
+<input id="gem" type="password" placeholder="Gemini API key">
+<h2>2. New login</h2>
+<input id="nu" placeholder="New username" autocapitalize="none">
+<input id="np" type="password" placeholder="New password (14+ characters)" autocomplete="new-password">
+<input id="np2" type="password" placeholder="New password again" autocomplete="new-password">
+<button id="make">Create new config.js text</button>
+<p id="msg" role="status"></p>
+<div id="result" hidden><textarea id="out" rows="6" readonly></textarea><button id="copy">Copy text</button></div>
+</main>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const enc = s => new TextEncoder().encode(s);
+async function makeKey(user, pass, salt) {
+  const base = await crypto.subtle.importKey("raw", enc(user.trim().toLowerCase() + "\n" + pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 600000, hash: "SHA-256" }, base,
+    { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function currentKeys() {
+  const token = $("token").value.trim(), gemini = $("gem").value.trim();
+  if (token || gemini) {
+    if (!token || !gemini) throw new Error("Paste both keys.");
+    return { token, gemini };
+  }
+  if (typeof VAULT === "undefined") throw new Error("No config.js found here. Paste both keys instead.");
+  try {
+    const key = await makeKey($("ou").value, $("op").value, unb64(VAULT.salt));
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(VAULT.iv) }, key, unb64(VAULT.data))));
+  } catch (e) { throw new Error("Current username or password is wrong."); }
+}
+$("make").onclick = async () => {
+  $("result").hidden = true; $("msg").textContent = "Working…";
+  try {
+    const user = $("nu").value, pass = $("np").value;
+    if (!user.trim() || pass.length < 14) throw new Error("Enter a new username and a password of 14+ characters.");
+    if (pass !== $("np2").value) throw new Error("The new passwords don’t match.");
+    const secret = await currentKeys();
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await makeKey(user, pass, salt), enc(JSON.stringify(secret)));
+    $("out").value = `const VAULT = ${JSON.stringify({ salt: b64(salt), iv: b64(iv), data: b64(data) })};\n`;
+    $("result").hidden = false; $("msg").textContent = "Done. Replace everything in config.js with this.";
+  } catch (e) { $("msg").textContent = e.message; }
+};
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("out").value); $("msg").textContent = "Copied."; }
+  catch (e) { $("out").select(); $("msg").textContent = "Select and copy the text."; }
+};
+</script></body></html>
