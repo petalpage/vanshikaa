@@ -16,6 +16,10 @@
   "Fruit Pack|Watermelon": {
    "qty": null,
    "available": false
+  },
+  "Fruit Pack|Grapes": {
+   "qty": null,
+   "available": false
   }
  }
 }
