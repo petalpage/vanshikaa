@@ -12,6 +12,10 @@
   "This Book Belongs To|Both sides": {
    "qty": null,
    "available": false
+  },
+  "Fruit Pack|Watermelon": {
+   "qty": null,
+   "available": false
   }
  }
 }
