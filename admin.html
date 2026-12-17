@@ -1,0 +1,170 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Admin | Petal Page</title><link rel="stylesheet" href="styles.css">
+<style>
+[hidden]{display:none!important}.box{background:#fff;border-radius:18px;padding:18px;margin:0 auto 18px;max-width:640px}
+input,textarea{width:100%;padding:11px;margin:5px 0 10px;border:1.5px solid #e0c3cc;border-radius:12px;font:inherit}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #ead3da;padding:10px 0}
+.row strong{flex:1 1 100%}.row input[type=number]{width:100px;margin:0}.row input[type=checkbox]{width:auto;margin:0}
+h2{font-family:'Cormorant Garamond';color:#a50f4f;margin:0 0 8px}
+</style></head><body>
+<nav class="topbar"><a class="brand" href="index.html">Petal Page</a><div class="nav"><a href="shop.html">View shop</a><a href="admin.html" id="out" hidden>Log out</a></div></nav>
+<main class="wrap">
+<p id="msg" class="box" role="status" hidden></p>
+<div id="setup" class="box" hidden><h2>One-time setup</h2>
+<p class="muted">Choose your login and add your two keys. You will get a config.js file to upload.</p>
+<input id="suser" placeholder="Username" autocapitalize="none">
+<input id="spass" type="password" placeholder="Password (14+ characters)" autocomplete="new-password">
+<input id="token" type="password" placeholder="GitHub token">
+<input id="gem" type="password" placeholder="Gemini API key">
+<button class="btn" id="make">Create config.js</button></div>
+<div id="login" class="box" hidden><h2>Admin login</h2>
+<input id="user" placeholder="Username" autocomplete="username" autocapitalize="none">
+<input id="pass" type="password" placeholder="Password" autocomplete="current-password">
+<button class="btn" id="in">Log in</button></div>
+<div id="panel" hidden>
+<div class="box"><h2>Add a new item</h2>
+<label>Photos<input id="files" type="file" accept="image/*" multiple></label>
+<input id="price" type="number" min="0" placeholder="Price (₹)">
+<input id="qty" type="number" min="0" placeholder="Quantity (blank = not counted)">
+<input id="notes" placeholder="Note for the AI (optional)">
+<button class="btn secondary" id="ai">Write name and description</button>
+<input id="title" placeholder="Item name">
+<textarea id="points" rows="3" placeholder="Description, one line per point"></textarea>
+<button class="btn" id="publish">Publish item</button></div>
+<div class="box"><h2>Stock</h2><p class="muted">Blank quantity means not counted. Untick to mark out of stock.</p><div id="list"></div></div>
+</div></main>
+<script src="data.js"></script><script src="products.js"></script><script src="app.js"></script>
+<script src="config.js"></script><script src="live.js"></script>
+<script>
+const API = "https://api.github.com/repos/petalpage/vanshikaa/contents/";
+const $ = id => document.getElementById(id);
+let keys;
+const say = t => { $("msg").textContent = t; $("msg").hidden = !t; if (t) scrollTo(0, 0); };
+const run = (b, fn) => b.onclick = async () => {
+  b.disabled = true; say("");
+  try { await fn(); } catch (err) { say(err.message); }
+  b.disabled = false;
+};
+const b64 = bytes => { let s = ""; new Uint8Array(bytes).forEach(x => s += String.fromCharCode(x)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s.replace(/\s/g, "")), c => c.charCodeAt(0));
+const enc = s => new TextEncoder().encode(s);
+async function makeKey(user, pass, salt) {
+  const base = await crypto.subtle.importKey("raw", enc(user.trim().toLowerCase() + "\n" + pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 600000, hash: "SHA-256" }, base,
+    { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function github(path, options = {}) {
+  return fetch(API + path, { ...options, cache: "no-store", headers: { Authorization: `Bearer ${keys.token}`, Accept: "application/vnd.github+json" } });
+}
+async function putFile(path, content, sha) {
+  const r = await github(path, { method: "PUT", body: JSON.stringify({ message: `Admin: update ${path}`, content, sha }) });
+  if (!r.ok) throw new Error(`GitHub could not save (${r.status}). Try again, or check your token.`);
+}
+async function readStore() {
+  const r = await github("store.json");
+  if (r.status === 404) return { data: { items: [], stock: {} } };
+  if (!r.ok) throw new Error(`GitHub could not load the shop data (${r.status}).`);
+  const f = await r.json();
+  return { data: JSON.parse(new TextDecoder().decode(unb64(f.content))), sha: f.sha };
+}
+let queue = Promise.resolve();
+function change(edit) {
+  const job = queue.then(async () => {
+    const { data, sha } = await readStore();
+    edit(data);
+    await putFile("store.json", b64(enc(JSON.stringify(data, null, 1))), sha);
+  });
+  queue = job.catch(() => {});
+  return job;
+}
+function rows(i) {
+  const p = PETAL_PRODUCTS[i];
+  getProductOptions(i).forEach(({ variant, variantIndex: n }) => {
+    const key = stockKey(i, n), s = STOCK[key] || { qty: null, available: true };
+    const row = document.createElement("div"); row.className = "row";
+    const name = document.createElement("strong");
+    name.textContent = p.stockId ? p.title : `${p.title}: ${variant.label || variant.name}`;
+    const q = Object.assign(document.createElement("input"), { type: "number", min: 0, value: s.qty ?? "", placeholder: "Qty" });
+    const c = Object.assign(document.createElement("input"), { type: "checkbox", checked: s.available });
+    const l = document.createElement("label"); l.append(c, " In stock");
+    const save = Object.assign(document.createElement("button"), { className: "btn", textContent: "Save" });
+    run(save, async () => {
+      const value = { qty: q.value === "" ? null : Number(q.value), available: c.checked };
+      await change(d => d.stock[key] = value);
+      say("Saved. The shop updates in a minute or two.");
+    });
+    row.append(name, q, l, save);
+    if (p.stockId) {
+      const h = Object.assign(document.createElement("button"), { className: "btn secondary", textContent: p.hidden ? "Show in shop" : "Hide from shop" });
+      run(h, async () => {
+        const hidden = !p.hidden;
+        await change(d => d.items.find(x => `item-${x.id}` === p.stockId).hidden = hidden);
+        p.hidden = hidden; h.textContent = hidden ? "Show in shop" : "Hide from shop";
+      });
+      row.append(h);
+    }
+    $("list").append(row);
+  });
+}
+async function shrink(file) {
+  const img = await createImageBitmap(file), k = Math.min(1, 1200 / Math.max(img.width, img.height));
+  const c = Object.assign(document.createElement("canvas"), { width: img.width * k, height: img.height * k });
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", .82).split(",")[1];
+}
+run($("make"), async () => {
+  const user = $("suser").value, pass = $("spass").value;
+  const secret = { token: $("token").value.trim(), gemini: $("gem").value.trim() };
+  if (!user.trim() || pass.length < 14 || !secret.token || !secret.gemini) throw new Error("Fill all four boxes, with a password of at least 14 characters.");
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await makeKey(user, pass, salt), enc(JSON.stringify(secret)));
+  const file = `const VAULT = ${JSON.stringify({ salt: b64(salt), iv: b64(iv), data: b64(data) })};\n`;
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([file], { type: "text/javascript" })), download: "config.js" });
+  a.click();
+  say("config.js downloaded. Upload it to your repo, wait a minute, then reload this page.");
+});
+run($("in"), async () => {
+  try {
+    const key = await makeKey($("user").value, $("pass").value, unb64(VAULT.salt));
+    keys = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(VAULT.iv) }, key, unb64(VAULT.data))));
+  } catch (e) { throw new Error("Wrong username or password."); }
+  const { data } = await readStore();
+  applyStore(data);
+  $("login").hidden = true; $("panel").hidden = $("out").hidden = false;
+  PETAL_PRODUCTS.forEach((_, i) => rows(i));
+});
+run($("ai"), async () => {
+  const f = $("files").files[0];
+  if (!f) throw new Error("Add a photo first.");
+  const prompt = `Write a listing for this item from a small handmade shop (bookmarks, keepsakes). Seller's note: "${$("notes").value}". Use only what the photo and note show. Do not mention price. Return JSON: {"title": "short cute name", "points": ["3 short description lines"]}`;
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": keys.gemini },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: await shrink(f) } }] }],
+      generationConfig: { responseMimeType: "application/json" } })
+  });
+  const out = await r.json();
+  if (!r.ok) throw new Error(`AI error: ${out.error?.message}`);
+  const d = JSON.parse(out.candidates[0].content.parts[0].text);
+  $("title").value = d.title; $("points").value = d.points.join("\n");
+});
+run($("publish"), async () => {
+  const files = [...$("files").files];
+  if (!files.length || !$("title").value || $("price").value === "") throw new Error("Add photos, a price and a name.");
+  const id = Date.now(), photos = [];
+  for (const [k, f] of files.entries()) {
+    const path = `item-${id}-${k}.jpg`;
+    await putFile(path, await shrink(f));
+    photos.push(path);
+  }
+  const item = { id, title: $("title").value, price: Number($("price").value), photos,
+    description: $("points").value.split("\n").filter(Boolean) };
+  const qty = $("qty").value;
+  const stock = { qty: qty === "" ? null : Number(qty), available: true };
+  await change(d => { d.items.push(item); d.stock[`item-${id}`] = stock; });
+  STOCK[`item-${id}`] = stock; addItem(item); rows(PETAL_PRODUCTS.length - 1);
+  ["files","notes","price","qty","title","points"].forEach(x => $(x).value = "");
+  say("Published. It appears in the shop in a minute or two.");
+});
+$(typeof VAULT === "undefined" ? "setup" : "login").hidden = false;
+</script></body></html>

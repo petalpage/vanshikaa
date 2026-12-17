@@ -17,7 +17,7 @@
       <button class="btn secondary" type="button" onclick="closeChoice()">Cancel</button>
     </div>
   </div>
-</div><script src="data.js"></script><script src="products.js"></script><script src="app.js"></script><script>renderShop();
+</div><script src="data.js"></script><script src="products.js"></script><script src="app.js"></script><script src="config.js"></script><script src="live.js"></script><script>(window.loadLive ? loadLive() : Promise.resolve()).then(() => { renderShop();
 (function () {
   const box = document.getElementById("product-search"), empty = document.getElementById("no-results");
   const clean = t => t.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -38,4 +38,5 @@
   box.addEventListener("input", search);
   search();
 })();
+});
 </script></body></html>
