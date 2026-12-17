@@ -8,6 +8,10 @@
   "Book Lovers Club|Bookmark": {
    "qty": null,
    "available": false
+  },
+  "This Book Belongs To|Both sides": {
+   "qty": null,
+   "available": false
   }
  }
 }
