@@ -1,33 +1,4 @@
 {
  "items": [],
- "stock": {
-  "Baddie Wall Decor|Baddie": {
-   "qty": null,
-   "available": false
-  },
-  "Book Lovers Club|Bookmark": {
-   "qty": null,
-   "available": false
-  },
-  "This Book Belongs To|Both sides": {
-   "qty": null,
-   "available": false
-  },
-  "Fruit Pack|Watermelon": {
-   "qty": null,
-   "available": false
-  },
-  "Fruit Pack|Grapes": {
-   "qty": null,
-   "available": false
-  },
-  "Fruit Pack|Strawberry": {
-   "qty": null,
-   "available": false
-  },
-  "Tiny Treasures|Moonlit edition 🌙": {
-   "qty": null,
-   "available": false
-  }
- }
+ "stock": {}
 }

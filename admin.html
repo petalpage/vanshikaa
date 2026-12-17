@@ -7,6 +7,10 @@ input,textarea{width:100%;padding:11px;margin:5px 0 10px;border:1.5px solid #e0c
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #ead3da;padding:10px 0}
 .row strong{flex:1 1 100%}.row input[type=number]{width:100px;margin:0}.row input[type=checkbox]{width:auto;margin:0}
 h2{font-family:'Cormorant Garamond';color:#a50f4f;margin:0 0 8px}
+details{border-top:1px solid #ead3da;padding:8px 0}summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:800}
+summary span{flex:1}summary small{color:#8b6875}summary small::after{content:" ▾"}details[open]>summary small::after{content:" ▴"}
+img.thumb{width:54px;height:64px;object-fit:contain;background:#f8ecec;border-radius:9px}
+#bar{position:sticky;bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:#fff}#bar button{width:100%}#bar button:disabled{opacity:.45}
 </style></head><body>
 <nav class="topbar"><a class="brand" href="index.html">Petal Page</a><div class="nav"><a href="shop.html">View shop</a><a href="admin.html" id="out" hidden>Log out</a></div></nav>
 <main class="wrap">
@@ -32,7 +36,8 @@ h2{font-family:'Cormorant Garamond';color:#a50f4f;margin:0 0 8px}
 <input id="title" placeholder="Item name">
 <textarea id="points" rows="3" placeholder="Description, one line per point"></textarea>
 <button class="btn" id="publish">Publish item</button></div>
-<div class="box"><h2>Stock</h2><p class="muted">Blank quantity means not counted. Untick to mark out of stock.</p><div id="list"></div></div>
+<div class="box"><h2>Stock</h2><p class="muted">Tap a product to open it. Untick a design to mark it out of stock. Blank quantity means not counted.</p><div id="list"></div>
+<div id="bar"><button class="btn" id="save" disabled>No changes</button></div></div>
 </div></main>
 <script src="data.js"></script><script src="products.js"></script><script src="app.js"></script>
 <script src="config.js"></script><script src="live.js"></script>
@@ -78,35 +83,61 @@ function change(edit) {
   queue = job.catch(() => {});
   return job;
 }
-function rows(i) {
-  const p = PETAL_PRODUCTS[i];
-  getProductOptions(i).forEach(({ variant, variantIndex: n }) => {
-    const key = stockKey(i, n), s = STOCK[key] || { qty: null, available: true };
-    const row = document.createElement("div"); row.className = "row";
-    const name = document.createElement("strong");
-    name.textContent = p.stockId ? p.title : `${p.title}: ${variant.label || variant.name}`;
-    const q = Object.assign(document.createElement("input"), { type: "number", min: 0, value: s.qty ?? "", placeholder: "Qty" });
-    const c = Object.assign(document.createElement("input"), { type: "checkbox", checked: s.available });
-    const l = document.createElement("label"); l.append(c, " In stock");
-    const save = Object.assign(document.createElement("button"), { className: "btn", textContent: "Save" });
-    run(save, async () => {
-      const value = { qty: q.value === "" ? null : Number(q.value), available: c.checked };
-      await change(d => d.stock[key] = value);
-      say("Saved. The shop updates in a minute or two.");
-    });
-    row.append(name, q, l, save);
-    if (p.stockId) {
-      const h = Object.assign(document.createElement("button"), { className: "btn secondary", textContent: p.hidden ? "Show in shop" : "Hide from shop" });
-      run(h, async () => {
-        const hidden = !p.hidden;
-        await change(d => d.items.find(x => `item-${x.id}` === p.stockId).hidden = hidden);
-        p.hidden = hidden; h.textContent = hidden ? "Show in shop" : "Hide from shop";
-      });
-      row.append(h);
-    }
-    $("list").append(row);
-  });
+const stockEdits = new Map(), hides = new Map();
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+function refreshSave() {
+  const n = stockEdits.size + hides.size;
+  $("save").disabled = !n; $("save").textContent = n ? `Save changes (${n})` : "No changes";
 }
+function rows(i) {
+  const p = PETAL_PRODUCTS[i], options = getProductOptions(i);
+  if (!options.length) return;
+  const count = el("small"), boxes = [];
+  const thumb = v => el("img", { className: "thumb", src: v.photos?.[0]?.[1] || "", alt: "", loading: "lazy" });
+  const group = el("details", {}, el("summary", {}, thumb(options[0].variant), el("span", { textContent: p.title }), count));
+  const all = el("input", { type: "checkbox" });
+  const summarise = () => {
+    const on = boxes.filter(b => b.checked).length;
+    count.textContent = `${on} of ${boxes.length} in stock`;
+    all.checked = on === boxes.length; all.indeterminate = on > 0 && on < boxes.length;
+  };
+  if (options.length > 1) group.append(el("label", { className: "row" }, all, " All designs in stock"));
+  options.forEach(({ variant, variantIndex: n }) => {
+    const key = stockKey(i, n), saved = () => STOCK[key] || { qty: null, available: true };
+    const q = el("input", { type: "number", min: 0, value: saved().qty ?? "", placeholder: "Qty" });
+    const c = el("input", { type: "checkbox", checked: saved().available });
+    boxes.push(c);
+    q.oninput = c.onchange = () => {
+      const value = { qty: q.value === "" ? null : Math.max(0, Math.floor(Number(q.value))), available: c.checked };
+      if (value.qty === saved().qty && value.available === saved().available) stockEdits.delete(key); else stockEdits.set(key, value);
+      summarise(); refreshSave();
+    };
+    group.append(el("div", { className: "row" }, thumb(variant), el("span", { textContent: variant.label || variant.name }), q, el("label", {}, c, " In stock")));
+  });
+  all.onchange = () => boxes.forEach(b => { b.checked = all.checked; b.onchange(); });
+  if (p.stockId) {
+    const h = el("input", { type: "checkbox", checked: !!p.hidden });
+    h.onchange = () => { if (h.checked === !!p.hidden) hides.delete(p); else hides.set(p, h.checked); refreshSave(); };
+    group.append(el("label", { className: "row" }, h, " Hide from shop"));
+  }
+  summarise(); $("list").append(group);
+}
+run($("save"), async () => {
+  $("list").inert = true; $("save").textContent = "Saving…";
+  try {
+    await change(d => {
+      stockEdits.forEach((value, key) => d.stock[key] = value);
+      hides.forEach((hidden, p) => d.items.find(x => `item-${x.id}` === p.stockId).hidden = hidden);
+    });
+    stockEdits.forEach((value, key) => STOCK[key] = value);
+    hides.forEach((hidden, p) => p.hidden = hidden);
+    stockEdits.clear(); hides.clear();
+    say("Saved. The shop updates in a minute or two.");
+  } finally { $("list").inert = false; refreshSave(); }
+});
+const oldSave = $("save").onclick;
+$("save").onclick = async () => { await oldSave(); refreshSave(); };
+onbeforeunload = e => { if (stockEdits.size || hides.size) e.preventDefault(); };
 async function shrink(file) {
   const img = await createImageBitmap(file), k = Math.min(1, 1200 / Math.max(img.width, img.height));
   const c = Object.assign(document.createElement("canvas"), { width: img.width * k, height: img.height * k });
