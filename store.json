@@ -20,6 +20,10 @@
   "Fruit Pack|Grapes": {
    "qty": null,
    "available": false
+  },
+  "Fruit Pack|Strawberry": {
+   "qty": null,
+   "available": false
   }
  }
 }
