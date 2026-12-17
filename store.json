@@ -1,4 +1,33 @@
 {
  "items": [],
- "stock": {}
+ "stock": {
+  "Tiny Treasures|Flutter edition 🦋": {
+   "qty": null,
+   "available": false
+  },
+  "Wednesday|Wednesday": {
+   "qty": null,
+   "available": false
+  },
+  "Strawberry Tea Bag|Bookmark": {
+   "qty": null,
+   "available": false
+  },
+  "Snake|Bookmark": {
+   "qty": null,
+   "available": false
+  },
+  "Pancakes|Bookmark": {
+   "qty": null,
+   "available": false
+  },
+  "Fruit Pack|Cherry": {
+   "qty": null,
+   "available": false
+  },
+  "Fruit Pack|Strawberry": {
+   "qty": null,
+   "available": false
+  }
+ }
 }
