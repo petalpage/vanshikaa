@@ -1,5 +1,17 @@
 {
- "items": [],
+ "items": [
+  {
+   "id": 1798139113997,
+   "title": "Blue gingham.",
+   "price": 10,
+   "photos": [
+    "item-1798139113997-0.jpg"
+   ],
+   "description": [
+    "Blue gingham bookmark with a Frank Zappa quote about books and time."
+   ]
+  }
+ ],
  "stock": {
   "Tiny Treasures|Flutter edition 🦋": {
    "qty": null,
@@ -26,6 +38,10 @@
    "available": true
   },
   "Fruit Pack|Strawberry": {
+   "qty": null,
+   "available": true
+  },
+  "item-1798139113997": {
    "qty": null,
    "available": true
   }
