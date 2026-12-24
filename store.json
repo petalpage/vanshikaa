@@ -9,7 +9,8 @@
    ],
    "description": [
     "Blue gingham bookmark with a Frank Zappa quote about books and time."
-   ]
+   ],
+   "hidden": true
   }
  ],
  "stock": {
@@ -43,7 +44,7 @@
   },
   "item-1798139113997": {
    "qty": null,
-   "available": true
+   "available": false
   }
  }
 }
