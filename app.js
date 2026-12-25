@@ -73,7 +73,9 @@ function makeCard(i) {
   card.className = "card"; card.dataset.index = i; card.dataset.variant = 0;
   const gallery = document.createElement("div"); gallery.className = "gallery-shell";
   const track = document.createElement("div"); track.className = "gallery";
-  (variants[0]?.photos || []).forEach(([label, src]) => {
+  // Sets with one group photo (bears, fruit) show every design in the same slider.
+  const allInOne = variants.length > 1 && variants[0].photos.length === 1;
+  (allInOne ? variants.flatMap(v => v.photos) : variants[0]?.photos || []).forEach(([label, src]) => {
     const img = document.createElement("img"); img.src = src; img.alt = p.title + " - " + label; track.append(img);
   });
   gallery.append(track); card.append(gallery); addGalleryControls(gallery, track);
@@ -91,7 +93,9 @@ function makeCard(i) {
       b.onclick = () => {
         card.dataset.variant = variantIndex;
         row.querySelectorAll("button").forEach(x => x.classList.remove("active"));
-        b.classList.add("active"); track.innerHTML = "";
+        b.classList.add("active");
+        if (allInOne) { track.scrollTo({ left: variantIndex * (track.clientWidth + 8), behavior: "smooth" }); return; }
+        track.innerHTML = "";
         (variant.photos || []).forEach(([photoLabel, src]) => {
           const img = document.createElement("img"); img.src = src; img.alt = p.title + " - " + photoLabel; track.append(img);
         });
