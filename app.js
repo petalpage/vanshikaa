@@ -38,6 +38,35 @@ function productPriceLabel(product) {
   if (p.single != null) return `${money(p.single)} each`;
   return "Price to be confirmed";
 }
+// Arrows and dots for products with more than one photo.
+function addGalleryControls(gallery, track) {
+  const make = (cls, label, text) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = cls; b.textContent = text; b.setAttribute("aria-label", label);
+    return b;
+  };
+  const prev = make("gallery-arrow prev", "Previous photo", "‹"), next = make("gallery-arrow next", "Next photo", "›");
+  const dots = document.createElement("div"); dots.className = "gallery-dots";
+  const step = () => track.clientWidth + 8;
+  const current = () => Math.round(track.scrollLeft / step()) || 0;
+  const go = n => track.scrollTo({ left: ((n + track.children.length) % track.children.length) * step(), behavior: "smooth" });
+  const mark = () => [...dots.children].forEach((d, k) => d.classList.toggle("active", k === current()));
+  const build = () => {
+    const count = track.children.length;
+    prev.hidden = next.hidden = dots.hidden = count < 2;
+    dots.replaceChildren(...Array.from({ length: count }, (_, k) => {
+      const d = make("", `Photo ${k + 1}`, ""); d.onclick = () => go(k); return d;
+    }));
+    track.scrollLeft = 0; mark();
+  };
+  prev.onclick = () => go(current() - 1);
+  next.onclick = () => go(current() + 1);
+  track.addEventListener("scroll", mark);
+  new MutationObserver(build).observe(track, { childList: true });
+  gallery.append(prev, next); gallery.after(dots);
+  build();
+}
+
 function makeCard(i) {
   const p = PETAL_PRODUCTS[i], variants = PETAL_CATALOG[i] || [];
   const card = document.createElement("article");
@@ -47,7 +76,7 @@ function makeCard(i) {
   (variants[0]?.photos || []).forEach(([label, src]) => {
     const img = document.createElement("img"); img.src = src; img.alt = p.title + " - " + label; track.append(img);
   });
-  gallery.append(track); card.append(gallery);
+  gallery.append(track); card.append(gallery); addGalleryControls(gallery, track);
   const h = document.createElement("h3"); h.textContent = p.title; card.append(h);
   const price = document.createElement("div"); price.className = "product-price"; price.textContent = productPriceLabel(p); card.append(price);
   const ul = document.createElement("ul");
