@@ -270,7 +270,7 @@ function renderCart() {
   const totalLine = document.createElement("div"); totalLine.className = "total";
   totalLine.textContent = hasUnknown ? `Known subtotal: ${money(total)} · Some prices need confirmation` : `Total: ${money(total)}`;
   const actions = document.createElement("div"); actions.className = "cart-actions";
-  actions.innerHTML = '<a class="btn secondary" href="shop.html">Continue shopping</a><button class="btn" type="button" onclick="checkout()">Order via Instagram DM</button>';
+  actions.innerHTML = '<a class="btn secondary" href="shop.html">Continue shopping</a><button class="btn" type="button" onclick="checkout()">Checkout (Cash on Delivery)</button>';
   summary.append(totalLine, actions); updateCount();
 }
 function checkout() {
