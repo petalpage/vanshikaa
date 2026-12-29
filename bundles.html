@@ -1,4 +1,11 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><head>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TPN3MZW4"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Petal Page by Vanshika</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Dancing+Script&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -281,7 +288,7 @@ document.querySelectorAll('#bundleChoices input').forEach(c=>c.checked=false);up
 let firstPageLoad=true;
 function showPage(){
 const filename=(location.pathname.split('/').pop()||'index.html').toLowerCase();
-let page=filename.replace(/\\.html?$/,'');
+let page=filename.replace(/\.html?$/,'');
 if(page==='index'||page===''||!['home','shop','bundles','cart','about'].includes(page)) page='home';
 document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));
 document.querySelectorAll('[data-page-link]').forEach(a=>a.classList.toggle('active',a.dataset.pageLink===page));

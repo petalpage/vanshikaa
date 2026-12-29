@@ -61,14 +61,3 @@ saveCart = function (cart) {
   baseSave(kept);
   if (trimmed) alert("Some items are limited, so your cart was set to the available quantity.");
 };
-
-// Live availability from the database
-const storeLoad = loadLive;
-loadLive = async function () {
-  await storeLoad();
-  try {
-    const r = await fetch(`${SB_URL}/rest/v1/products?select=sku,available,stock`, { headers: { apikey: SB_KEY } });
-    if (r.ok) (await r.json()).forEach(p => STOCK[p.sku] = { available: p.available, qty: p.stock });
-  } catch (e) { console.warn(e); }
-};
-checkout = () => { location.href = "account.html#checkout"; };
